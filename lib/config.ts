@@ -1,0 +1,2 @@
+export const COST_PER_GENERATION_USD = 0.5;
+export const DAILY_GENERATION_LIMIT = 5;
