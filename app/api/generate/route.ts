@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthed } from "@/lib/gate";
 import { put } from "@vercel/blob";
 import Replicate from "replicate";
 import { getDb } from "@/lib/db";
@@ -6,9 +7,8 @@ import { generations } from "@/lib/db/schema";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { COST_PER_GENERATION_USD, DAILY_GENERATION_LIMIT } from "@/lib/config";
 
-function requireAuth(req: NextRequest) {
-  const auth = req.cookies.get("solidify_auth");
-  return auth?.value === "1";
+async function requireAuth(req: NextRequest) {
+  return isAuthed(req.cookies.get("solidify_auth")?.value);
 }
 
 function startOfTodayUtc() {
@@ -31,7 +31,7 @@ const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN });
 replicate.fetch = (url, options) => fetch(url, { ...options, cache: "no-store" });
 
 export async function GET(req: NextRequest) {
-  if (!requireAuth(req)) {
+  if (!(await requireAuth(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = getDb();
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!requireAuth(req)) {
+  if (!(await requireAuth(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

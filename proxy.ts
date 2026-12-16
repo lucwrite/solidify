@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthed } from "./lib/gate";
 
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const auth = req.cookies.get("solidify_auth");
   const { pathname } = req.nextUrl;
 
@@ -8,7 +9,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!auth || auth.value !== "1") {
+  if (!(await isAuthed(auth?.value))) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 

@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthed } from "@/lib/gate";
 import { eq } from "drizzle-orm";
 import { put } from "@vercel/blob";
 import Replicate from "replicate";
 import { getDb } from "@/lib/db";
 import { generations } from "@/lib/db/schema";
 
-function requireAuth(req: NextRequest) {
-  const auth = req.cookies.get("solidify_auth");
-  return auth?.value === "1";
+async function requireAuth(req: NextRequest) {
+  return isAuthed(req.cookies.get("solidify_auth")?.value);
 }
 
 const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN });
 replicate.fetch = (url, options) => fetch(url, { ...options, cache: "no-store" });
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireAuth(req)) {
+  if (!(await requireAuth(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
